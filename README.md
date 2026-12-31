@@ -1,7 +1,5 @@
 # Ohmyfin PHP SDK
 
-[![Packagist Version](https://img.shields.io/packagist/v/ohmyfin/ohmyfin-php.svg)](https://packagist.org/packages/ohmyfin/ohmyfin-php)
-[![PHP Version](https://img.shields.io/packagist/php-v/ohmyfin/ohmyfin-php.svg)](https://packagist.org/packages/ohmyfin/ohmyfin-php)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 Sanctions screening and payment checks from PHP: the official SDK for the [Ohmyfin API](https://ohmyfin.ai/sanctions-screening).
