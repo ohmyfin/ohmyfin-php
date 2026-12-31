@@ -24,7 +24,8 @@ Screen a person or a company against sanctions and politically exposed person (P
 ## Installation
 
 ```bash
-composer require ohmyfin/ohmyfin-php
+composer config repositories.ohmyfin vcs https://github.com/ohmyfin/ohmyfin-php
+composer require ohmyfin/ohmyfin-php:dev-main
 ```
 
 ## Quick Start
