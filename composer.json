@@ -1,10 +1,15 @@
 {
     "name": "ohmyfin/ohmyfin-php",
-    "description": "Official PHP SDK for Ohmyfin API - SWIFT transaction tracking, validation, and SSI data (previously known as TrackMySwift)",
+    "description": "Sanctions screening and payment checks from PHP: the official Ohmyfin SDK. Screen a name against sanctions and PEP lists, check a payment before you send it.",
     "type": "library",
     "license": "MIT",
-    "homepage": "https://ohmyfin.ai",
+    "homepage": "https://ohmyfin.ai/sanctions-screening",
     "keywords": [
+        "sanctions",
+        "sanctions-screening",
+        "aml",
+        "pep",
+        "compliance",
         "ohmyfin",
         "swift",
         "swift-code",

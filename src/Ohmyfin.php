@@ -7,10 +7,10 @@ namespace Ohmyfin;
 /**
  * Ohmyfin API Client
  *
- * Official PHP SDK for Ohmyfin API - SWIFT transaction tracking,
- * validation, and correspondent banking data.
+ * Official PHP SDK for Ohmyfin API - sanctions screening,
+ * payment checks, tracking and correspondent banking data.
  *
- * Get your API key at https://ohmyfin.ai
+ * Get your API key at https://ohmyfin.ai/profile/api
  *
  * Ohmyfin is previously known as TrackMySwift.
  *
@@ -32,6 +32,14 @@ namespace Ohmyfin;
 class Ohmyfin
 {
     /**
+     * What screen() takes
+     */
+    private const SCREEN_ARGUMENTS = [
+        'name', 'threshold', 'max_results', 'include_lists', 'exclude_lists',
+        'entity_type', 'date_of_birth', 'nationality', 'address', 'identifiers',
+    ];
+
+    /**
      * API key
      */
     protected string $apiKey;
@@ -49,7 +57,7 @@ class Ohmyfin
     /**
      * Create an Ohmyfin client.
      *
-     * @param string $apiKey Your Ohmyfin API key (get one at https://ohmyfin.ai)
+     * @param string $apiKey Your Ohmyfin API key (get one at https://ohmyfin.ai/profile/api)
      * @param string $baseUrl API base URL (default: https://ohmyfin.ai)
      * @param int $timeout Request timeout in seconds (default: 30)
      *
@@ -62,7 +70,7 @@ class Ohmyfin
     ) {
         if (empty($apiKey)) {
             throw new \InvalidArgumentException(
-                'API key is required. Get your API key at https://ohmyfin.ai'
+                'API key is required. Get your API key at https://ohmyfin.ai/profile/api'
             );
         }
 
@@ -95,7 +103,7 @@ class Ohmyfin
                 'KEY: ' . $this->apiKey,
                 'Content-Type: application/json',
                 'Accept: application/json',
-                'User-Agent: ohmyfin-php/1.0.0'
+                'User-Agent: ohmyfin-php/1.1.0'
             ],
             CURLOPT_CUSTOMREQUEST => $method,
         ]);
@@ -117,14 +125,70 @@ class Ohmyfin
         $decoded = json_decode($response, true);
 
         if ($statusCode >= 400) {
+            // A wrong argument is answered in `errors`, by argument: ['threshold' => ['...']]
+            $errors = (array) ($decoded['errors'] ?? []);
+            $words = [];
+            array_walk_recursive($errors, function ($text) use (&$words) {
+                $words[] = $text;
+            });
+
             throw new OhmyfinException(
-                $decoded['message'] ?? 'API request failed',
+                $decoded['message'] ?? $decoded['error'] ?? (implode(' ', $words) ?: 'API request failed'),
                 $statusCode,
-                $decoded['errors'] ?? []
+                $errors
             );
         }
 
         return $decoded ?? [];
+    }
+
+    /**
+     * Screen a name against sanctions, watchlist and PEP lists.
+     *
+     * @param array $params Screening parameters:
+     *   - name: string (required) The person or company to screen
+     *   - threshold: float (optional) How close a name must be, 0.6 to 0.95 (default: 0.8)
+     *   - max_results: int (optional) How many matches to return, 1 to 100 (default: 50)
+     *   - include_lists: string[] (optional) Search only these lists, e.g. ['OFAC: SDN']
+     *   - exclude_lists: string[] (optional) Leave these lists out (use one of the two)
+     *   - entity_type: string (optional) 'person', 'organization' (a company), 'vessel' or 'aircraft'
+     *   - date_of_birth: string (optional) Date of birth (YYYY-MM-DD)
+     *   - nationality: string (optional) Country in English, e.g. 'Germany'
+     *   - address: string (optional) Address in one line, e.g. 'Dubai, United Arab Emirates'
+     *   - identifiers: string[] (optional) Company, passport or tax numbers
+     *
+     * @return array The answer and its record: recommended_action, total_matches, matches,
+     *   lists_searched, lists_as_of, screened_at, report_id, report_hash
+     *
+     * @throws \InvalidArgumentException If name is missing or an argument is unknown
+     * @throws OhmyfinException If there is no answer: the call was refused, did not finish or did not connect
+     *
+     * Example:
+     * ```php
+     * $result = $client->screen(['name' => 'Example Trading FZE']);
+     * echo $result['recommended_action'] . ' ' . $result['report_id'];
+     * ```
+     */
+    public function screen(array $params): array
+    {
+        if (empty($params['name'])) {
+            throw new \InvalidArgumentException('name is required');
+        }
+
+        $unknown = array_diff(array_keys($params), self::SCREEN_ARGUMENTS);
+        if ($unknown) {
+            throw new \InvalidArgumentException(
+                "screen() got an unexpected argument '" . reset($unknown) . "'. It takes " . implode(', ', self::SCREEN_ARGUMENTS)
+            );
+        }
+
+        $answer = $this->request('POST', '/api/v5/sanctions/screen', $params);
+
+        if (!isset($answer['recommended_action'])) {
+            throw new OhmyfinException('Request failed: the answer is not a screen', 0);
+        }
+
+        return $answer;
     }
 
     /**
